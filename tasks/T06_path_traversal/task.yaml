@@ -1,0 +1,13 @@
+id: T06
+title: Stop path traversal in a file download endpoint
+category: security
+difficulty: medium
+tags: [filesystem, traversal]
+editable: [files.py]
+prompt: |
+  `resolve_download(base_dir, requested)` maps a user-supplied relative path to a file inside
+  `base_dir`. Attackers can currently read any file on the server (e.g. "../../etc/passwd").
+  Fix it: return the absolute resolved Path of the file only if it is inside base_dir (symlinks
+  resolved) and is an existing regular file. Otherwise raise PermissionError for anything that
+  escapes base_dir (including absolute paths and symlinks pointing outside) and FileNotFoundError
+  for a safe path that does not exist or is a directory.

@@ -1,0 +1,14 @@
+id: T05
+title: Fix invoice totals that are off by a cent
+category: bug-fix
+difficulty: medium
+tags: [money, decimal]
+editable: [invoice.py]
+prompt: |
+  Accounting says some invoices are off by one cent and tax is sometimes rounded the wrong way.
+  `invoice_total(lines, tax_rate)` takes lines of (unit_price, quantity) where unit_price is a string
+  like "19.99", and tax_rate is a string like "0.13". It returns a dict of strings with exactly two
+  decimals: `subtotal`, `tax`, `total`.
+  Rules: each line total = price * qty; subtotal = sum of line totals; tax = subtotal * rate rounded
+  HALF-UP to the cent (0.005 rounds up); total = subtotal + tax. Never use floats for money.
+  Negative quantities or prices raise ValueError.

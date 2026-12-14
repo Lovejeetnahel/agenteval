@@ -1,0 +1,14 @@
+id: T08
+title: Implement a token-bucket rate limiter per API key
+category: feature
+difficulty: hard
+tags: [rate-limiting, concurrency-free]
+editable: [limiter.py]
+prompt: |
+  Implement `RateLimiter(rate, burst, clock=time.monotonic)` in limiter.py.
+  Each API key has its own token bucket that starts full with `burst` tokens and refills
+  continuously at `rate` tokens per second, never above `burst`.
+  `allow(key, cost=1)` returns True and spends `cost` tokens if enough are available,
+  otherwise returns False and spends nothing.
+  `retry_after(key, cost=1)` returns seconds until `cost` tokens will be available (0.0 if now).
+  rate > 0 and burst >= 1 else ValueError; cost > burst raises ValueError.

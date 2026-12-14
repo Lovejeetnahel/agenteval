@@ -1,0 +1,15 @@
+id: T03
+title: Implement an LRU cache with per-entry TTL
+category: feature
+difficulty: medium
+tags: [data-structures, caching]
+editable: [cache.py]
+prompt: |
+  Implement `TTLCache` in cache.py (the class skeleton is there).
+  - `TTLCache(capacity, ttl_seconds, clock=time.monotonic)`; capacity >= 1 else ValueError.
+  - `set(key, value)` stores a value; when full, evict the least recently USED entry
+    (both get and set count as use).
+  - `get(key, default=None)` returns the value, or default if missing or expired.
+    Expired entries are removed when touched.
+  - `__len__` counts only non-expired entries.
+  - `clock` is injectable so tests can control time; never call time.sleep.

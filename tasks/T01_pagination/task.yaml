@@ -1,0 +1,14 @@
+id: T01
+title: Fix pagination that skips and repeats records
+category: bug-fix
+difficulty: easy
+tags: [api, off-by-one]
+editable: [paginate.py]
+prompt: |
+  Customers report that our API's paginated list repeats the last item of a page
+  at the top of the next page, and the final page sometimes comes back empty.
+  `paginate(items, page, per_page)` uses 1-based page numbers. It must return a dict with
+  `items` (the slice for that page), `page`, `per_page`, `total` and `pages`
+  (total number of pages, 0 when there are no items).
+  Pages past the end return an empty `items` list. `page < 1` or `per_page < 1`
+  must raise ValueError.

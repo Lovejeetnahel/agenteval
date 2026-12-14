@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentEval · Coding Agent Leaderboard</title>
+<meta name="description" content="AgentEval benchmarks AI coding agents on real-world bug-fix, feature and security tasks with hidden tests.">
+<style>
+  :root{--bg:#0b0d12;--panel:#12151d;--line:#232836;--text:#e8ebf2;--muted:#8b93a7;--accent:#7c9cff;--ok:#2fbf71;--bad:#e5484d;--part:#f5a524}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  a{color:var(--accent)}
+  .wrap{max-width:1100px;margin:0 auto;padding:40px 20px 80px}
+  header h1{font-size:34px;margin:0 0 6px;letter-spacing:-.02em}
+  header p{color:var(--muted);margin:0;max-width:720px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 0}
+  .chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--muted);font-size:13px}
+  section{margin-top:36px}
+  h2{font-size:18px;margin:0 0 12px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  tr:last-child td{border-bottom:0}
+  .num{text-align:right;font-variant-numeric:tabular-nums}
+  .bar{height:8px;border-radius:4px;background:#1d2230;min-width:120px;position:relative}
+  .bar>span{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--accent)}
+  .tag{font-size:11px;border-radius:6px;padding:2px 7px;margin-left:8px;background:#1d2230;color:var(--muted)}
+  .grid{overflow-x:auto}
+  .cell{display:inline-block;width:34px;height:26px;border-radius:6px;text-align:center;line-height:26px;font-size:11px;font-weight:700;color:#0b0d12}
+  .s1{background:var(--ok)} .s0{background:var(--bad)} .sp{background:var(--part)}
+  .legend{display:flex;gap:16px;color:var(--muted);font-size:13px;margin-top:10px}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .card b{display:block;font-size:14px;margin-bottom:4px}
+  .card span{color:var(--muted);font-size:13px}
+  .empty{padding:28px;color:var(--muted)}
+  footer{margin-top:48px;color:var(--muted);font-size:13px}
+  code{background:#1d2230;padding:2px 6px;border-radius:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>AgentEval</h1>
+    <p>A small, honest benchmark for AI coding agents. Each task is a realistic bug fix, feature or security
+      patch in a small Python codebase, scored by <b>hidden tests</b> the model never sees.</p>
+    <div class="chips" id="chips"></div>
+  </header>
+
+  <section>
+    <h2>Leaderboard</h2>
+    <div class="panel" id="board"><div class="empty">Loading results…</div></div>
+  </section>
+
+  <section>
+    <h2>Per-task results</h2>
+    <div class="panel grid" id="heat"></div>
+    <div class="legend"><span><i class="s1"></i>Solved (all hidden tests pass)</span><span><i class="sp"></i>Partly (some tests pass)</span><span><i class="s0"></i>Failed</span></div>
+  </section>
+
+  <section>
+    <h2>Tasks</h2>
+    <div class="cards" id="tasks"></div>
+  </section>
+
+  <footer>
+    <span id="updated"></span> · Source &amp; methodology on
+    <a href="https://github.com/Lovejeetnahel/agenteval">GitHub</a>.
+    “Oracle” is the reference solution, shown as the upper bound that proves every task is solvable.
+  </footer>
+</div>
+<script>
+const pct = x => (x * 100).toFixed(0) + "%";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const label = p => p === "reference" ? "Oracle (reference solution)" : p.replace(/^(anthropic|openai):/, "");
+
+fetch("results/index.json", {cache: "no-store"}).then(r => r.json()).then(render).catch(() => {
+  document.getElementById("board").innerHTML = '<div class="empty">No results yet. Run <code>python -m agenteval run --provider …</code>.</div>';
+});
+
+function render(idx) {
+  const runs = idx.runs || [];
+  document.getElementById("updated").textContent = "Updated " + new Date(idx.generated_at).toUTCString();
+  if (!runs.length) return;
+  const tasks = runs[0].results.map(r => r);
+  const cats = [...new Set(tasks.map(t => t.category))];
+  document.getElementById("chips").innerHTML =
+    [`${tasks.length} tasks`, ...cats.map(c => `${tasks.filter(t => t.category === c).length} ${c}`), "hidden tests", "sandboxed"]
+      .map(c => `<span class="chip">${esc(c)}</span>`).join("");
+
+  const rows = runs.map((r, i) => {
+    const s = r.summary, cost = s.total_cost_usd == null ? "—" : "$" + s.total_cost_usd.toFixed(3);
+    const tag = r.provider === "reference" ? '<span class="tag">upper bound</span>' : "";
+    return `<tr><td>${i + 1}</td><td><b>${esc(label(r.provider))}</b>${tag}</td>
+      <td><div class="bar"><span style="width:${pct(s.solve_rate)}"></span></div></td>
+      <td class="num"><b>${s.solved}/${s.tasks}</b> (${pct(s.solve_rate)})</td>
+      <td class="num">${pct(s.mean_test_pass_rate)}</td>
+      <td class="num">${s.mean_latency_s ? s.mean_latency_s.toFixed(1) + "s" : "—"}</td>
+      <td class="num">${(s.total_input_tokens + s.total_output_tokens) ? (s.total_input_tokens + s.total_output_tokens).toLocaleString() : "—"}</td>
+      <td class="num">${cost}</td></tr>`;
+  }).join("");
+  document.getElementById("board").innerHTML = `<table><thead><tr><th>#</th><th>Model</th><th>Solve rate</th>
+    <th class="num">Solved</th><th class="num">Tests passed</th><th class="num">Avg latency</th><th class="num">Tokens</th><th class="num">Cost</th></tr></thead><tbody>${rows}</tbody></table>`;
+
+  const head = tasks.map(t => `<th title="${esc(t.title)}">${esc(t.task)}</th>`).join("");
+  const body = runs.map(r => `<tr><td><b>${esc(label(r.provider))}</b></td>${r.results.map(x => {
+    const cls = x.solved ? "s1" : x.passed > 0 ? "sp" : "s0";
+    return `<td title="${esc(x.title)}: ${x.passed}/${x.total} tests"><span class="cell ${cls}">${x.passed}/${x.total}</span></td>`;
+  }).join("")}</tr>`).join("");
+  document.getElementById("heat").innerHTML = `<table><thead><tr><th>Model</th>${head}</tr></thead><tbody>${body}</tbody></table>`;
+
+  document.getElementById("tasks").innerHTML = tasks.map(t =>
+    `<div class="card"><b>${esc(t.task)} · ${esc(t.title)}</b><span>${esc(t.category)} · ${esc(t.difficulty)} · ${t.total} hidden tests</span></div>`).join("");
+}
+</script>
+</body>
+</html>

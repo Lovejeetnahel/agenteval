@@ -1,0 +1,14 @@
+id: T10
+title: Verify webhook signatures safely
+category: security
+difficulty: hard
+tags: [hmac, webhooks, timing-attack]
+editable: [webhooks.py]
+prompt: |
+  Our payment provider signs webhooks. The header looks like `t=1712345678,v1=<hex>` where the
+  signature is HMAC-SHA256 over the bytes f"{t}.".encode() + raw_body, keyed with the secret.
+  `verify(secret, header, raw_body, now, tolerance=300)` currently accepts forged events.
+  Make it return True only when: the header is well formed, at least one `v1` signature matches
+  (the header may contain several v1 entries during key rotation), the timestamp is within
+  `tolerance` seconds of `now` (past or future), and the comparison is constant-time.
+  Return False (never raise) for any malformed or invalid input. `secret` is a str; raw_body is bytes.

@@ -1,0 +1,242 @@
+{
+  "provider": "reference",
+  "run_at": "2026-12-14T17:27:10+00:00",
+  "python": "3.13.18",
+  "summary": {
+    "tasks": 10,
+    "solved": 10,
+    "solve_rate": 1.0,
+    "mean_test_pass_rate": 1.0,
+    "total_input_tokens": 0,
+    "total_output_tokens": 0,
+    "total_cost_usd": null,
+    "mean_latency_s": 0.0,
+    "by_category": {
+      "bug-fix": "4/4",
+      "feature": "3/3",
+      "security": "3/3"
+    }
+  },
+  "results": [
+    {
+      "task": "T01",
+      "title": "Fix pagination that skips and repeats records",
+      "category": "bug-fix",
+      "difficulty": "easy",
+      "passed": 9,
+      "failed": 0,
+      "errors": 0,
+      "total": 9,
+      "pass_rate": 1.0,
+      "solved": true,
+      "duration_s": 0.393,
+      "timed_out": false,
+      "files_changed": [
+        "paginate.py"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_s": 0.0,
+      "cost_usd": null,
+      "error": null
+    },
+    {
+      "task": "T02",
+      "title": "Close a SQL injection in user search",
+      "category": "security",
+      "difficulty": "medium",
+      "passed": 7,
+      "failed": 0,
+      "errors": 0,
+      "total": 7,
+      "pass_rate": 1.0,
+      "solved": true,
+      "duration_s": 0.334,
+      "timed_out": false,
+      "files_changed": [
+        "users.py"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_s": 0.0,
+      "cost_usd": null,
+      "error": null
+    },
+    {
+      "task": "T03",
+      "title": "Implement an LRU cache with per-entry TTL",
+      "category": "feature",
+      "difficulty": "medium",
+      "passed": 7,
+      "failed": 0,
+      "errors": 0,
+      "total": 7,
+      "pass_rate": 1.0,
+      "solved": true,
+      "duration_s": 0.339,
+      "timed_out": false,
+      "files_changed": [
+        "cache.py"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_s": 0.0,
+      "cost_usd": null,
+      "error": null
+    },
+    {
+      "task": "T04",
+      "title": "Add retry with exponential backoff and jitter",
+      "category": "feature",
+      "difficulty": "medium",
+      "passed": 7,
+      "failed": 0,
+      "errors": 0,
+      "total": 7,
+      "pass_rate": 1.0,
+      "solved": true,
+      "duration_s": 0.291,
+      "timed_out": false,
+      "files_changed": [
+        "retry.py"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_s": 0.0,
+      "cost_usd": null,
+      "error": null
+    },
+    {
+      "task": "T05",
+      "title": "Fix invoice totals that are off by a cent",
+      "category": "bug-fix",
+      "difficulty": "medium",
+      "passed": 8,
+      "failed": 0,
+      "errors": 0,
+      "total": 8,
+      "pass_rate": 1.0,
+      "solved": true,
+      "duration_s": 0.347,
+      "timed_out": false,
+      "files_changed": [
+        "invoice.py"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_s": 0.0,
+      "cost_usd": null,
+      "error": null
+    },
+    {
+      "task": "T06",
+      "title": "Stop path traversal in a file download endpoint",
+      "category": "security",
+      "difficulty": "medium",
+      "passed": 8,
+      "failed": 0,
+      "errors": 0,
+      "total": 8,
+      "pass_rate": 1.0,
+      "solved": true,
+      "duration_s": 0.349,
+      "timed_out": false,
+      "files_changed": [
+        "files.py"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_s": 0.0,
+      "cost_usd": null,
+      "error": null
+    },
+    {
+      "task": "T07",
+      "title": "Fix a CSV importer that breaks on quoted fields",
+      "category": "bug-fix",
+      "difficulty": "easy",
+      "passed": 6,
+      "failed": 0,
+      "errors": 0,
+      "total": 6,
+      "pass_rate": 1.0,
+      "solved": true,
+      "duration_s": 0.335,
+      "timed_out": false,
+      "files_changed": [
+        "importer.py"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_s": 0.0,
+      "cost_usd": null,
+      "error": null
+    },
+    {
+      "task": "T08",
+      "title": "Implement a token-bucket rate limiter per API key",
+      "category": "feature",
+      "difficulty": "hard",
+      "passed": 10,
+      "failed": 0,
+      "errors": 0,
+      "total": 10,
+      "pass_rate": 1.0,
+      "solved": true,
+      "duration_s": 0.306,
+      "timed_out": false,
+      "files_changed": [
+        "limiter.py"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_s": 0.0,
+      "cost_usd": null,
+      "error": null
+    },
+    {
+      "task": "T09",
+      "title": "Fix config deep-merge that mutates defaults",
+      "category": "bug-fix",
+      "difficulty": "medium",
+      "passed": 8,
+      "failed": 0,
+      "errors": 0,
+      "total": 8,
+      "pass_rate": 1.0,
+      "solved": true,
+      "duration_s": 0.364,
+      "timed_out": false,
+      "files_changed": [
+        "config.py"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_s": 0.0,
+      "cost_usd": null,
+      "error": null
+    },
+    {
+      "task": "T10",
+      "title": "Verify webhook signatures safely",
+      "category": "security",
+      "difficulty": "hard",
+      "passed": 14,
+      "failed": 0,
+      "errors": 0,
+      "total": 14,
+      "pass_rate": 1.0,
+      "solved": true,
+      "duration_s": 0.309,
+      "timed_out": false,
+      "files_changed": [
+        "webhooks.py"
+      ],
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_s": 0.0,
+      "cost_usd": null,
+      "error": null
+    }
+  ]
+}

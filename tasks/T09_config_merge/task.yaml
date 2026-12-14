@@ -1,0 +1,13 @@
+id: T09
+title: Fix config deep-merge that mutates defaults
+category: bug-fix
+difficulty: medium
+tags: [config, mutation]
+editable: [config.py]
+prompt: |
+  `merge(defaults, override)` builds the runtime config. Two bugs are reported:
+  nested dicts in `override` replace whole sections instead of merging into them, and after one
+  call the shared DEFAULTS dict is permanently changed, so later configs leak values.
+  Fix it: recursively merge dicts (override wins on conflicts), lists and other values are
+  replaced (not merged), a value of None in override deletes that key, and neither input may be
+  mutated (the result must not share nested dict/list objects with either input).

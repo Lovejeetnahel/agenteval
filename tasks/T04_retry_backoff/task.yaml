@@ -1,0 +1,15 @@
+id: T04
+title: Add retry with exponential backoff and jitter
+category: feature
+difficulty: medium
+tags: [reliability, http]
+editable: [retry.py]
+prompt: |
+  Implement the `retry` decorator in retry.py.
+  `retry(attempts=3, base_delay=0.5, max_delay=8.0, retry_on=(Exception,), sleep=time.sleep, rand=random.random)`
+  - Calls the wrapped function; on an exception that is an instance of `retry_on`, waits and tries again,
+    up to `attempts` total calls. Other exceptions are raised immediately with no retry.
+  - Delay before retry n (n = 1, 2, ...) is min(max_delay, base_delay * 2**(n-1)) * (0.5 + rand()/2)
+    (exponential backoff with "equal jitter").
+  - After the last failed attempt, re-raise the last exception unchanged.
+  - Preserve the wrapped function's name and docstring. `attempts < 1` raises ValueError when decorating.

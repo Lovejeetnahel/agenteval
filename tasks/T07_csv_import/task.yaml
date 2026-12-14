@@ -1,0 +1,12 @@
+id: T07
+title: Fix a CSV importer that breaks on quoted fields
+category: bug-fix
+difficulty: easy
+tags: [parsing, csv]
+editable: [importer.py]
+prompt: |
+  `parse_contacts(text)` imports a CSV export with a header row `name,email,company`.
+  It breaks when a field contains a comma or quotes (e.g. `"Smith, John"`), and on blank lines.
+  Return a list of dicts with keys name, email, company. Strip surrounding whitespace from values,
+  lower-case emails, skip completely blank lines, and handle Windows (\r\n) line endings.
+  Rows with a missing email raise ValueError mentioning the 1-based line number of that row.

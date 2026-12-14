@@ -1,0 +1,12 @@
+id: T02
+title: Close a SQL injection in user search
+category: security
+difficulty: medium
+tags: [sqlite, injection]
+editable: [users.py]
+prompt: |
+  A pentest found that `find_users(conn, name_fragment)` is vulnerable to SQL injection.
+  Fix it without changing behaviour: it returns a list of (id, name, email) tuples for users
+  whose name contains the fragment (case-insensitive), ordered by id.
+  Characters like `%` and `_` in the fragment must be matched literally, not as wildcards.
+  `get_user(conn, user_id)` has the same problem: fix it too (return the tuple or None).
