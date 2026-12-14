@@ -22,6 +22,7 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          AGENTEVAL_TASK_DELAY: "20"
           OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL || secrets.OPENAI_BASE_URL }}
         run: python -m agenteval run --provider "${{ inputs.provider }}"
       - name: Commit results

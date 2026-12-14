@@ -158,14 +158,19 @@ class OpenAIProvider(Provider):
         return Completion(parse_files(text), tin, tout, round(latency, 2), _cost(self.model, tin, tout), text)
 
 
-def _post_with_retry(url: str, headers: dict, body: dict, attempts: int = 4) -> httpx.Response:
-    delay = 2.0
+def _post_with_retry(url: str, headers: dict, body: dict, attempts: int = 7) -> httpx.Response:
+    """POST with patient retries: free API tiers often answer 429/503 under load."""
+    delay = 5.0
     for i in range(attempts):
         try:
             r = httpx.post(url, headers=headers, content=json.dumps(body), timeout=300)
             if r.status_code in (429, 500, 502, 503, 529) and i < attempts - 1:
-                time.sleep(delay)
-                delay *= 2
+                wait = delay
+                retry_after = r.headers.get("retry-after", "")
+                if retry_after.replace(".", "", 1).isdigit():
+                    wait = max(wait, float(retry_after))
+                time.sleep(min(wait, 90))
+                delay = min(delay * 2, 90)
                 continue
             r.raise_for_status()
             return r
@@ -173,7 +178,7 @@ def _post_with_retry(url: str, headers: dict, body: dict, attempts: int = 4) -> 
             if i == attempts - 1:
                 raise
             time.sleep(delay)
-            delay *= 2
+            delay = min(delay * 2, 90)
     raise RuntimeError("unreachable")
 
 

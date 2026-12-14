@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import platform
+import time
 from pathlib import Path
 
 from .providers import Provider
@@ -14,7 +16,11 @@ from .tasks import Task
 
 def evaluate(provider: Provider, tasks: list[Task], log=print) -> dict:
     rows = []
-    for task in tasks:
+    # Optional pause between tasks to stay under free-tier rate limits.
+    pause = float(os.environ.get("AGENTEVAL_TASK_DELAY") or 0)
+    for n, task in enumerate(tasks):
+        if pause and n:
+            time.sleep(pause)
         try:
             comp = provider.solve(task)
             changed = sorted(n for n in comp.files if n in task.editable)
