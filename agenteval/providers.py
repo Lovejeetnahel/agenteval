@@ -123,13 +123,18 @@ class AnthropicProvider(Provider):
         return Completion(parse_files(text), tin, tout, round(latency, 2), _cost(self.model, tin, tout), text)
 
 
+# Gemini models are served through Google's OpenAI-compatible endpoint.
+GEMINI_OPENAI_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+
+
 class OpenAIProvider(Provider):
     def __init__(self, model: str, max_tokens: int = 8000):
         self.model = model
         self.name = f"openai:{model}"
         self.max_tokens = max_tokens
         self.key = os.environ.get("OPENAI_API_KEY")
-        self.base = (os.environ.get("OPENAI_BASE_URL") or "https://api.openai.com/v1").strip().rstrip("/")
+        default = GEMINI_OPENAI_URL if model.startswith("gemini") else "https://api.openai.com/v1"
+        self.base = (os.environ.get("OPENAI_BASE_URL") or default).strip().rstrip("/")
         if not self.key:
             raise RuntimeError("OPENAI_API_KEY is not set")
 
