@@ -129,7 +129,7 @@ class OpenAIProvider(Provider):
         self.name = f"openai:{model}"
         self.max_tokens = max_tokens
         self.key = os.environ.get("OPENAI_API_KEY")
-        self.base = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+        self.base = (os.environ.get("OPENAI_BASE_URL") or "https://api.openai.com/v1").strip().rstrip("/")
         if not self.key:
             raise RuntimeError("OPENAI_API_KEY is not set")
 

@@ -57,6 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     if not tasks:
         print("No tasks matched.", file=sys.stderr)
         return 2
+    status = 0
     for spec in args.provider:
         provider = get_provider(spec)
         print(f"\n== {provider.name}  ({len(tasks)} tasks)")
@@ -64,9 +65,16 @@ def main(argv: list[str] | None = None) -> int:
         s = run["summary"]
         print(f"   solved {s['solved']}/{s['tasks']}  ({s['solve_rate']:.0%})  "
               f"mean test pass {s['mean_test_pass_rate']:.0%}  latency {s['mean_latency_s']}s")
+        errors = [r["error"] for r in run["results"] if r.get("error")]
+        if errors and len(errors) == len(run["results"]):
+            # Every call failed (bad key, URL or model name): don't publish a fake 0% score.
+            print(f"   ERROR: every task failed to call the model, not saving. First error: {errors[0]}",
+                  file=sys.stderr)
+            status = 1
+            continue
         if not args.no_save:
             print("   saved", save(run, Path(args.out)))
-    return 0
+    return status
 
 
 if __name__ == "__main__":

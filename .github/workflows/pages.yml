@@ -3,6 +3,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Pushes made by the evaluation bot don't trigger workflows, so redeploy when it finishes.
+  workflow_run:
+    workflows: ["Run evaluation"]
+    types: [completed]
 permissions:
   contents: read
   pages: write
