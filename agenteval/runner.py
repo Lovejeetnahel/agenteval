@@ -68,6 +68,8 @@ def summarize(provider_name: str, rows: list[dict]) -> dict:
             "total_cost_usd": round(sum(costs), 4) if costs else None,
             "mean_latency_s": round(sum(r["latency_s"] for r in rows) / n, 2) if n else 0,
             "by_category": {k: f"{sum(v)}/{len(v)}" for k, v in sorted(by_cat.items())},
+            # Tasks the model never answered because the API failed (rate limit, outage).
+            "api_errors": sum(1 for r in rows if r.get("error")),
         },
         "results": rows,
     }
@@ -92,8 +94,11 @@ def rebuild_index(out_dir: Path) -> Path:
         run = json.loads(f.read_text())
         if run["provider"] in ("noop",):
             continue
+        run["summary"].setdefault("api_errors", sum(1 for r in run["results"] if r.get("error")))
         prev = latest.get(run["provider"])
-        if prev is None or run["run_at"] > prev["run_at"]:
+        # Prefer the most complete run (fewest API errors), then the newest.
+        key = (-run["summary"]["api_errors"], run["run_at"])
+        if prev is None or key > (-prev["summary"]["api_errors"], prev["run_at"]):
             latest[run["provider"]] = run
     index = {"generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
              "runs": sorted(latest.values(), key=lambda r: -r["summary"]["solve_rate"])}

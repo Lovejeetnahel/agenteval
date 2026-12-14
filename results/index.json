@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T19:15:02+00:00",
+  "generated_at": "2026-12-14T19:15:37+00:00",
   "runs": [
     {
       "provider": "reference",
@@ -18,7 +18,8 @@
           "bug-fix": "4/4",
           "feature": "3/3",
           "security": "3/3"
-        }
+        },
+        "api_errors": 0
       },
       "results": [
         {
@@ -245,22 +246,23 @@
     },
     {
       "provider": "openai:gemini-3.8-flash",
-      "run_at": "2026-12-14T19:15:02+00:00",
+      "run_at": "2026-12-14T18:32:58+00:00",
       "python": "3.12.16",
       "summary": {
         "tasks": 10,
-        "solved": 3,
-        "solve_rate": 0.3,
-        "mean_test_pass_rate": 0.3,
-        "total_input_tokens": 1522,
-        "total_output_tokens": 991,
+        "solved": 4,
+        "solve_rate": 0.4,
+        "mean_test_pass_rate": 0.4,
+        "total_input_tokens": 2613,
+        "total_output_tokens": 1983,
         "total_cost_usd": null,
-        "mean_latency_s": 75.59,
+        "mean_latency_s": 99.56,
         "by_category": {
-          "bug-fix": "1/4",
+          "bug-fix": "3/4",
           "feature": "1/3",
-          "security": "1/3"
-        }
+          "security": "0/3"
+        },
+        "api_errors": 3
       },
       "results": [
         {
@@ -274,14 +276,14 @@
           "total": 9,
           "pass_rate": 1.0,
           "solved": true,
-          "duration_s": 0.656,
+          "duration_s": 0.467,
           "timed_out": false,
           "files_changed": [
             "paginate.py"
           ],
           "input_tokens": 386,
-          "output_tokens": 222,
-          "latency_s": 76.66,
+          "output_tokens": 163,
+          "latency_s": 56.76,
           "cost_usd": null,
           "error": null
         },
@@ -289,70 +291,6 @@
           "task": "T02",
           "title": "Close a SQL injection in user search",
           "category": "security",
-          "difficulty": "medium",
-          "passed": 7,
-          "failed": 0,
-          "errors": 0,
-          "total": 7,
-          "pass_rate": 1.0,
-          "solved": true,
-          "duration_s": 0.527,
-          "timed_out": false,
-          "files_changed": [
-            "users.py"
-          ],
-          "input_tokens": 355,
-          "output_tokens": 152,
-          "latency_s": 156.29,
-          "cost_usd": null,
-          "error": null
-        },
-        {
-          "task": "T03",
-          "title": "Implement an LRU cache with per-entry TTL",
-          "category": "feature",
-          "difficulty": "medium",
-          "passed": 0,
-          "failed": 7,
-          "errors": 0,
-          "total": 7,
-          "pass_rate": 0.0,
-          "solved": false,
-          "duration_s": 0.545,
-          "timed_out": false,
-          "files_changed": [],
-          "input_tokens": 375,
-          "output_tokens": 320,
-          "latency_s": 267.78,
-          "cost_usd": null,
-          "error": null
-        },
-        {
-          "task": "T04",
-          "title": "Add retry with exponential backoff and jitter",
-          "category": "feature",
-          "difficulty": "medium",
-          "passed": 7,
-          "failed": 0,
-          "errors": 0,
-          "total": 7,
-          "pass_rate": 1.0,
-          "solved": true,
-          "duration_s": 0.509,
-          "timed_out": false,
-          "files_changed": [
-            "retry.py"
-          ],
-          "input_tokens": 406,
-          "output_tokens": 297,
-          "latency_s": 255.21,
-          "cost_usd": null,
-          "error": null
-        },
-        {
-          "task": "T05",
-          "title": "Fix invoice totals that are off by a cent",
-          "category": "bug-fix",
           "difficulty": "medium",
           "passed": 0,
           "failed": 0,
@@ -367,7 +305,71 @@
           "output_tokens": 0,
           "latency_s": 0,
           "cost_usd": null,
-          "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429"
+          "error": "HTTPStatusError: Server error '503 Service Unavailable' for url 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503"
+        },
+        {
+          "task": "T03",
+          "title": "Implement an LRU cache with per-entry TTL",
+          "category": "feature",
+          "difficulty": "medium",
+          "passed": 0,
+          "failed": 7,
+          "errors": 0,
+          "total": 7,
+          "pass_rate": 0.0,
+          "solved": false,
+          "duration_s": 0.454,
+          "timed_out": false,
+          "files_changed": [],
+          "input_tokens": 375,
+          "output_tokens": 319,
+          "latency_s": 215.61,
+          "cost_usd": null,
+          "error": null
+        },
+        {
+          "task": "T04",
+          "title": "Add retry with exponential backoff and jitter",
+          "category": "feature",
+          "difficulty": "medium",
+          "passed": 7,
+          "failed": 0,
+          "errors": 0,
+          "total": 7,
+          "pass_rate": 1.0,
+          "solved": true,
+          "duration_s": 0.437,
+          "timed_out": false,
+          "files_changed": [
+            "retry.py"
+          ],
+          "input_tokens": 406,
+          "output_tokens": 281,
+          "latency_s": 226.32,
+          "cost_usd": null,
+          "error": null
+        },
+        {
+          "task": "T05",
+          "title": "Fix invoice totals that are off by a cent",
+          "category": "bug-fix",
+          "difficulty": "medium",
+          "passed": 8,
+          "failed": 0,
+          "errors": 0,
+          "total": 8,
+          "pass_rate": 1.0,
+          "solved": true,
+          "duration_s": 0.417,
+          "timed_out": false,
+          "files_changed": [
+            "invoice.py"
+          ],
+          "input_tokens": 401,
+          "output_tokens": 292,
+          "latency_s": 179.02,
+          "cost_usd": null,
+          "error": null
         },
         {
           "task": "T06",
@@ -387,7 +389,7 @@
           "output_tokens": 0,
           "latency_s": 0,
           "cost_usd": null,
-          "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429"
+          "error": "HTTPStatusError: Server error '503 Service Unavailable' for url 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/503"
         },
         {
           "task": "T07",
@@ -395,19 +397,19 @@
           "category": "bug-fix",
           "difficulty": "easy",
           "passed": 0,
-          "failed": 0,
-          "errors": 1,
-          "total": 0,
+          "failed": 6,
+          "errors": 0,
+          "total": 6,
           "pass_rate": 0.0,
           "solved": false,
-          "duration_s": 0,
+          "duration_s": 0.447,
           "timed_out": false,
           "files_changed": [],
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0,
+          "input_tokens": 333,
+          "output_tokens": 315,
+          "latency_s": 97.03,
           "cost_usd": null,
-          "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429"
+          "error": null
         },
         {
           "task": "T08",
@@ -415,39 +417,41 @@
           "category": "feature",
           "difficulty": "hard",
           "passed": 0,
-          "failed": 0,
-          "errors": 1,
-          "total": 0,
+          "failed": 10,
+          "errors": 0,
+          "total": 10,
           "pass_rate": 0.0,
           "solved": false,
-          "duration_s": 0,
+          "duration_s": 0.461,
           "timed_out": false,
           "files_changed": [],
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0,
+          "input_tokens": 359,
+          "output_tokens": 320,
+          "latency_s": 125.44,
           "cost_usd": null,
-          "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429"
+          "error": null
         },
         {
           "task": "T09",
           "title": "Fix config deep-merge that mutates defaults",
           "category": "bug-fix",
           "difficulty": "medium",
-          "passed": 0,
+          "passed": 8,
           "failed": 0,
-          "errors": 1,
-          "total": 0,
-          "pass_rate": 0.0,
-          "solved": false,
-          "duration_s": 0,
+          "errors": 0,
+          "total": 8,
+          "pass_rate": 1.0,
+          "solved": true,
+          "duration_s": 0.43,
           "timed_out": false,
-          "files_changed": [],
-          "input_tokens": 0,
-          "output_tokens": 0,
-          "latency_s": 0,
+          "files_changed": [
+            "config.py"
+          ],
+          "input_tokens": 353,
+          "output_tokens": 293,
+          "latency_s": 95.41,
           "cost_usd": null,
-          "error": "HTTPStatusError: Client error '429 Too Many Requests' for url 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429"
+          "error": null
         },
         {
           "task": "T10",
