@@ -4,118 +4,221 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AgentEval · Coding Agent Leaderboard</title>
-<meta name="description" content="AgentEval benchmarks AI coding agents on real-world bug-fix, feature and security tasks with hidden tests.">
+<meta name="description" content="AgentEval measures how well AI coding agents fix bugs, close security holes and build features, scored by hidden tests the model never sees.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{--bg:#0b0d12;--panel:#12151d;--line:#232836;--text:#e8ebf2;--muted:#8b93a7;--accent:#7c9cff;--ok:#2fbf71;--bad:#e5484d;--part:#f5a524}
+  :root{
+    --paper:#EDF0F5; --sheet:#FFFFFF; --ink:#13203A; --ink-2:#4A5670; --ink-3:#8590A6;
+    --line:#D6DCE6; --pass:#0F9D74; --part:#E0A21B; --fail:#D9534F; --void:#B9C1CF;
+    --bug:#2F5BEA; --sec:#B4389A; --feat:#D9730D;
+    --display:"Bricolage Grotesque", system-ui, sans-serif;
+    --text:"Public Sans", system-ui, sans-serif;
+  }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-  a{color:var(--accent)}
-  .wrap{max-width:1100px;margin:0 auto;padding:40px 20px 80px}
-  header h1{font-size:34px;margin:0 0 6px;letter-spacing:-.02em}
-  header p{color:var(--muted);margin:0;max-width:720px}
-  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 0}
-  .chip{border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--muted);font-size:13px}
-  section{margin-top:36px}
-  h2{font-size:18px;margin:0 0 12px}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-  table{width:100%;border-collapse:collapse}
-  th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
-  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
-  tr:last-child td{border-bottom:0}
-  .num{text-align:right;font-variant-numeric:tabular-nums}
-  .bar{height:8px;border-radius:4px;background:#1d2230;min-width:120px;position:relative}
-  .bar>span{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--accent)}
-  .tag.warn{color:#f5b041;border-color:#f5b04155}
-.tag{font-size:11px;border-radius:6px;padding:2px 7px;margin-left:8px;background:#1d2230;color:var(--muted)}
-  .grid{overflow-x:auto}
-  .cell{display:inline-block;width:34px;height:26px;border-radius:6px;text-align:center;line-height:26px;font-size:11px;font-weight:700;color:#0b0d12}
-  .s1{background:var(--ok)} .s0{background:var(--bad)} .sp{background:var(--part)} .se{background:#3a4050;color:#c9ced8}
-  .legend{display:flex;gap:16px;color:var(--muted);font-size:13px;margin-top:10px}
-  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
-  .card b{display:block;font-size:14px;margin-bottom:4px}
-  .card span{color:var(--muted);font-size:13px}
-  .empty{padding:28px;color:var(--muted)}
-  footer{margin-top:48px;color:var(--muted);font-size:13px}
-  code{background:#1d2230;padding:2px 6px;border-radius:5px}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.55 var(--text);font-variant-numeric:tabular-nums}
+  a{color:inherit;text-underline-offset:3px}
+  a:focus-visible,button:focus-visible{outline:3px solid var(--bug);outline-offset:3px;border-radius:6px}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+  /* Hero */
+  header.hero{padding:72px 0 40px}
+  .brand{display:flex;align-items:center;gap:10px;font:700 15px/1 var(--display);color:var(--ink-2);margin-bottom:40px}
+  .brand svg{flex:none}
+  .brand a{margin-left:auto;font:600 14px/1 var(--text);text-decoration:none;border:1.5px solid var(--ink);color:var(--ink);padding:10px 14px;border-radius:999px}
+  .brand a:hover{background:var(--ink);color:#fff}
+  h1{font:800 clamp(44px,7.5vw,92px)/0.95 var(--display);letter-spacing:-0.035em;margin:0;max-width:11ch}
+  .lede{font-size:19px;color:var(--ink-2);max-width:58ch;margin:24px 0 0}
+
+  /* How a run works: a real sequence, so it is numbered */
+  .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:48px 0 0;padding:0;list-style:none;counter-reset:step;border-top:2px solid var(--ink)}
+  .flow li{counter-increment:step;padding:18px 20px 0 0}
+  .flow li::before{content:counter(step);display:block;font:800 28px/1 var(--display);color:var(--ink-3);margin-bottom:10px}
+  .flow b{display:block;font:700 16px/1.3 var(--text)}
+  .flow span{display:block;color:var(--ink-2);font-size:14.5px;margin-top:4px}
+
+  main section{background:var(--sheet);border-radius:22px;padding:40px;margin:0 0 24px;box-shadow:0 1px 0 var(--line)}
+  h2{font:800 32px/1.1 var(--display);letter-spacing:-0.02em;margin:0}
+  .sub{color:var(--ink-2);margin:8px 0 28px;max-width:62ch}
+
+  /* Leaderboard */
+  .board{display:grid;gap:14px}
+  .entry{display:grid;grid-template-columns:44px minmax(0,1.4fr) minmax(0,2fr) repeat(3,minmax(84px,.55fr));align-items:center;gap:20px;padding:22px 0;border-top:1px solid var(--line)}
+  .entry:first-child{border-top:0}
+  .rank{font:800 30px/1 var(--display);color:var(--ink-3)}
+  .model b{display:block;font:700 20px/1.2 var(--display);letter-spacing:-0.01em;overflow-wrap:anywhere}
+  .model small{display:block;color:var(--ink-2);font-size:13.5px;margin-top:4px}
+  .note{display:inline-block;margin-top:8px;font-size:12.5px;font-weight:600;color:#8A5A00;background:#FFF3D6;border-radius:6px;padding:3px 8px}
+  .score{display:flex;align-items:baseline;gap:12px}
+  .score strong{font:800 44px/1 var(--display);letter-spacing:-0.03em}
+  .score em{font-style:normal;color:var(--ink-2);font-size:14px}
+  .cats{display:flex;gap:4px;margin-top:12px;height:10px}
+  .cats i{flex:1;border-radius:3px;background:var(--line)}
+  .cats i.on{background:var(--ink)}
+  .catkey{display:flex;gap:14px;margin-top:8px;font-size:12.5px;color:var(--ink-2);flex-wrap:wrap}
+  .stat{font-weight:700;font-size:17px}
+  .stat small{display:block;font-weight:500;font-size:12.5px;color:var(--ink-3);margin-top:2px}
+  .empty{padding:28px;border:1.5px dashed var(--line);border-radius:14px;color:var(--ink-2)}
+
+  /* Test board: one pip per hidden test */
+  .key{display:flex;flex-wrap:wrap;gap:18px;font-size:13.5px;color:var(--ink-2);margin:-12px 0 22px}
+  .key span{display:flex;align-items:center;gap:7px}
+  .scroller{overflow-x:auto;margin:0 -8px;padding:0 8px}
+  table.tb{width:100%;border-collapse:collapse;min-width:640px}
+  .tb th{text-align:left;font:600 13px/1.3 var(--text);color:var(--ink-2);padding:0 12px 12px;vertical-align:bottom}
+  .tb th.m{min-width:180px}
+  .tb td{padding:14px 12px;border-top:1px solid var(--line);vertical-align:middle}
+  .task b{display:block;font-weight:700;font-size:15.5px;line-height:1.3}
+  .task span{display:flex;gap:8px;align-items:center;margin-top:5px;font-size:13px;color:var(--ink-2)}
+  .dot{width:9px;height:9px;border-radius:50%;flex:none}
+  .pips{display:flex;flex-wrap:wrap;gap:3px;max-width:190px}
+  .pip{width:10px;height:10px;border-radius:3px;background:var(--fail)}
+  .pip.ok{background:var(--pass)}
+  .pip.void{background:repeating-linear-gradient(135deg,var(--void) 0 2px,transparent 2px 4px);outline:1px solid var(--void);outline-offset:-1px}
+  .verdict{display:block;font-size:12.5px;margin-top:6px;color:var(--ink-2)}
+  .verdict.ok{color:var(--pass);font-weight:600}
+  .swatch{width:12px;height:12px;border-radius:3px;display:inline-block}
+
+  footer{color:var(--ink-2);font-size:14px;padding:16px 0 64px;display:flex;flex-wrap:wrap;gap:8px 24px}
+
+  @media (max-width:860px){
+    header.hero{padding:44px 0 28px}
+    .brand{margin-bottom:28px}
+    .flow{grid-template-columns:1fr 1fr;row-gap:20px}
+    main section{padding:26px 20px;border-radius:18px}
+    .entry{grid-template-columns:34px repeat(3,1fr);gap:12px 14px}
+    .entry > .model, .entry > .bar-col{grid-column:2 / -1}
+    .entry > .stat.first{grid-column:2}
+    .stat{font-size:16px}
+  }
+  @media (max-width:700px){
+    .scroller{overflow:visible;margin:0;padding:0}
+    table.tb{min-width:0}
+    .tb thead{display:none}
+    .tb, .tb tbody, .tb tr, .tb td{display:block;width:100%}
+    .tb tr{border-top:1px solid var(--line);padding:16px 0}
+    .tb td{border:0;padding:0}
+    .tb td.task{margin-bottom:10px}
+    .tb td[data-model]{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:start;padding:6px 0}
+    .tb td[data-model]::before{content:attr(data-model);font-size:13px;font-weight:600;color:var(--ink-2);overflow-wrap:anywhere}
+    .tb td[data-model] .verdict{grid-column:2;margin-top:-4px}
+  }
+  @media (prefers-reduced-motion:no-preference){
+    .score strong{transition:none}
+    .board .entry{animation:rise .5s ease both}
+    .board .entry:nth-child(2){animation-delay:.06s}
+    .board .entry:nth-child(3){animation-delay:.12s}
+    @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>AgentEval</h1>
-    <p>A small, honest benchmark for AI coding agents. Each task is a realistic bug fix, feature or security
-      patch in a small Python codebase, scored by <b>hidden tests</b> the model never sees.</p>
-    <div class="chips" id="chips"></div>
+  <header class="hero">
+    <div class="brand">
+      <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="7" fill="#13203A"/><path d="M7 13.5l4 4 8-9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      AgentEval
+      <a href="https://github.com/Lovejeetnahel/agenteval">View the code on GitHub</a>
+    </div>
+    <h1>Can an AI agent ship the fix?</h1>
+    <p class="lede">AgentEval gives coding agents real engineering work: bugs, security holes and missing features in small Python codebases. Each answer is graded by hidden tests the model never sees.</p>
+    <ol class="flow">
+      <li><b>The agent gets a task</b><span>The code and a plain-English ticket. No tests.</span></li>
+      <li><b>It writes the fix</b><span>Only the files the task allows can change.</span></li>
+      <li><b>Hidden tests run</b><span>In an isolated sandbox, with a time limit.</span></li>
+      <li><b>The score is published</b><span>Solved only if every hidden test passes.</span></li>
+    </ol>
   </header>
 
-  <section>
-    <h2>Leaderboard</h2>
-    <div class="panel" id="board"><div class="empty">Loading results…</div></div>
-  </section>
+  <main>
+    <section aria-labelledby="lb">
+      <h2 id="lb">Leaderboard</h2>
+      <p class="sub">Models ranked by tasks fully solved. The reference solution sits on top to prove every task can be solved.</p>
+      <div class="board" id="board"><div class="empty">Loading results…</div></div>
+    </section>
 
-  <section>
-    <h2>Per-task results</h2>
-    <div class="panel grid" id="heat"></div>
-    <div class="legend"><span><i class="s1"></i>Solved (all hidden tests pass)</span><span><i class="sp"></i>Partly (some tests pass)</span><span><i class="s0"></i>Failed</span><span><i class="se"></i>Not attempted (API error)</span></div>
-  </section>
-
-  <section>
-    <h2>Tasks</h2>
-    <div class="cards" id="tasks"></div>
-  </section>
+    <section aria-labelledby="tb">
+      <h2 id="tb">Every task, every test</h2>
+      <p class="sub">Each square is one hidden test. Hover or tap a model's squares to see what happened.</p>
+      <div class="key">
+        <span><i class="swatch" style="background:var(--pass)"></i>Test passed</span>
+        <span><i class="swatch" style="background:var(--fail)"></i>Test failed</span>
+        <span><i class="swatch pip void"></i>Not attempted: the model's API failed</span>
+        <span><i class="dot" style="background:var(--bug)"></i>Bug fix</span>
+        <span><i class="dot" style="background:var(--sec)"></i>Security</span>
+        <span><i class="dot" style="background:var(--feat)"></i>Feature</span>
+      </div>
+      <div class="scroller" id="testboard"></div>
+    </section>
+  </main>
 
   <footer>
-    <span id="updated"></span> · Source &amp; methodology on
-    <a href="https://github.com/Lovejeetnahel/agenteval">GitHub</a>.
-    “Oracle” is the reference solution, shown as the upper bound that proves every task is solvable.
+    <span id="updated"></span>
+    <span>Built by Lovejeet Singh. Method, tasks and raw results are <a href="https://github.com/Lovejeetnahel/agenteval">open on GitHub</a>.</span>
   </footer>
 </div>
 <script>
-const pct = x => (x * 100).toFixed(0) + "%";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const label = p => p === "reference" ? "Oracle (reference solution)" : p.replace(/^(anthropic|openai):/, "");
+const pct = x => Math.round(x * 100) + "%";
+const CAT = {"bug-fix": ["Bug fix", "var(--bug)"], "security": ["Security", "var(--sec)"], "feature": ["Feature", "var(--feat)"]};
+const name = p => p === "reference" ? "Reference solution" : p.replace(/^(anthropic|openai):/, "");
+const via = p => p === "reference" ? "Hand-written answers, the upper bound"
+  : p.startsWith("anthropic:") ? "via Anthropic API" : p.includes("gemini") ? "via Google Gemini API" : "via OpenAI-compatible API";
 
 fetch("results/index.json", {cache: "no-store"}).then(r => r.json()).then(render).catch(() => {
-  document.getElementById("board").innerHTML = '<div class="empty">No results yet. Run <code>python -m agenteval run --provider …</code>.</div>';
+  document.getElementById("board").innerHTML = '<div class="empty">No results are published yet. Run <code>python -m agenteval run --provider reference</code> to create the first one.</div>';
 });
 
 function render(idx) {
   const runs = idx.runs || [];
-  document.getElementById("updated").textContent = "Updated " + new Date(idx.generated_at).toUTCString();
+  if (idx.generated_at) document.getElementById("updated").textContent =
+    "Results updated " + new Date(idx.generated_at).toLocaleString(undefined, {dateStyle: "medium", timeStyle: "short"});
   if (!runs.length) return;
-  const tasks = runs[0].results.map(r => r);
-  const cats = [...new Set(tasks.map(t => t.category))];
-  document.getElementById("chips").innerHTML =
-    [`${tasks.length} tasks`, ...cats.map(c => `${tasks.filter(t => t.category === c).length} ${c}`), "hidden tests", "sandboxed"]
-      .map(c => `<span class="chip">${esc(c)}</span>`).join("");
+  const tasks = runs[0].results;
+  const cats = Object.keys(CAT).filter(c => tasks.some(t => t.category === c));
 
-  const rows = runs.map((r, i) => {
-    const s = r.summary, cost = s.total_cost_usd == null ? "—" : "$" + s.total_cost_usd.toFixed(3);
-    const tag = (r.provider === "reference" ? '<span class="tag">upper bound</span>' : "")
-      + (s.api_errors ? `<span class="tag warn" title="The API failed (rate limit or outage), so these tasks were never attempted and count as unsolved.">${s.api_errors} not attempted: API limit</span>` : "");
-    return `<tr><td>${i + 1}</td><td><b>${esc(label(r.provider))}</b>${tag}</td>
-      <td><div class="bar"><span style="width:${pct(s.solve_rate)}"></span></div></td>
-      <td class="num"><b>${s.solved}/${s.tasks}</b> (${pct(s.solve_rate)})</td>
-      <td class="num">${pct(s.mean_test_pass_rate)}</td>
-      <td class="num">${s.mean_latency_s ? s.mean_latency_s.toFixed(1) + "s" : "—"}</td>
-      <td class="num">${(s.total_input_tokens + s.total_output_tokens) ? (s.total_input_tokens + s.total_output_tokens).toLocaleString() : "—"}</td>
-      <td class="num">${cost}</td></tr>`;
+  document.getElementById("board").innerHTML = runs.map((r, i) => {
+    const s = r.summary, tok = s.total_input_tokens + s.total_output_tokens;
+    const segs = cats.map(c => {
+      const [done, all] = (s.by_category[c] || "0/0").split("/").map(Number);
+      return Array.from({length: all}, (_, k) => `<i class="${k < done ? "on" : ""}" style="${k < done ? "background:" + CAT[c][1] : ""}"></i>`).join("");
+    }).join('<i style="flex:.35;background:none"></i>');
+    const key = cats.map(c => `<span>${CAT[c][0]} ${esc(s.by_category[c])}</span>`).join("");
+    const warn = s.api_errors ? `<span class="note">${s.api_errors} ${s.api_errors === 1 ? "task" : "tasks"} not attempted: API limit</span>` : "";
+    return `<article class="entry">
+      <div class="rank">${i + 1}</div>
+      <div class="model"><b>${esc(name(r.provider))}</b><small>${via(r.provider)}</small>${warn}</div>
+      <div class="bar-col">
+        <div class="score"><strong>${s.solved}/${s.tasks}</strong><em>${pct(s.solve_rate)} of tasks solved</em></div>
+        <div class="cats" aria-hidden="true">${segs}</div>
+        <div class="catkey">${key}</div>
+      </div>
+      <div class="stat first">${pct(s.mean_test_pass_rate)}<small>hidden tests passed</small></div>
+      <div class="stat">${s.mean_latency_s ? s.mean_latency_s.toFixed(0) + "s" : "—"}<small>per task</small></div>
+      <div class="stat">${tok ? (tok / 1000).toFixed(1) + "k" : "—"}<small>tokens</small></div>
+    </article>`;
   }).join("");
-  document.getElementById("board").innerHTML = `<table><thead><tr><th>#</th><th>Model</th><th>Solve rate</th>
-    <th class="num">Solved</th><th class="num">Tests passed</th><th class="num">Avg latency</th><th class="num">Tokens</th><th class="num">Cost</th></tr></thead><tbody>${rows}</tbody></table>`;
 
-  const head = tasks.map(t => `<th title="${esc(t.title)}">${esc(t.task)}</th>`).join("");
-  const body = runs.map(r => `<tr><td><b>${esc(label(r.provider))}</b></td>${r.results.map(x => {
-    if (x.error) return `<td title="${esc(x.title)}: not attempted, the API failed (${esc(x.error.split(":")[0])})"><span class="cell se">API</span></td>`;
-    const cls = x.solved ? "s1" : x.passed > 0 ? "sp" : "s0";
-    return `<td title="${esc(x.title)}: ${x.passed}/${x.total} tests"><span class="cell ${cls}">${x.passed}/${x.total}</span></td>`;
-  }).join("")}</tr>`).join("");
-  document.getElementById("heat").innerHTML = `<table><thead><tr><th>Model</th>${head}</tr></thead><tbody>${body}</tbody></table>`;
-
-  document.getElementById("tasks").innerHTML = tasks.map(t =>
-    `<div class="card"><b>${esc(t.task)} · ${esc(t.title)}</b><span>${esc(t.category)} · ${esc(t.difficulty)} · ${t.total} hidden tests</span></div>`).join("");
+  const head = runs.map(r => `<th class="m">${esc(name(r.provider))}</th>`).join("");
+  const body = tasks.map((t, ti) => {
+    const [catName, catColor] = CAT[t.category] || [t.category, "var(--ink-3)"];
+    const cells = runs.map(r => {
+      const x = r.results[ti];
+      if (!x) return "<td></td>";
+      const n = x.total || t.total;
+      if (x.error) {
+        const pips = Array.from({length: n}, () => '<i class="pip void"></i>').join("");
+        return `<td data-model="${esc(name(r.provider))}" title="${esc(name(r.provider))}: not attempted, the API failed (${esc(x.error.split(":")[0])})"><div class="pips">${pips}</div><span class="verdict">Not attempted</span></td>`;
+      }
+      const pips = Array.from({length: n}, (_, k) => `<i class="pip ${k < x.passed ? "ok" : ""}"></i>`).join("");
+      const v = x.solved ? '<span class="verdict ok">Solved</span>' : `<span class="verdict">${x.passed}/${n} tests passed</span>`;
+      return `<td data-model="${esc(name(r.provider))}" title="${esc(name(r.provider))}: ${x.passed} of ${n} hidden tests passed"><div class="pips">${pips}</div>${v}</td>`;
+    }).join("");
+    return `<tr><td class="task"><b>${esc(t.title)}</b><span><i class="dot" style="background:${catColor}"></i>${catName}, ${esc(t.difficulty)}, ${t.total} hidden tests</span></td>${cells}</tr>`;
+  }).join("");
+  document.getElementById("testboard").innerHTML = `<table class="tb"><thead><tr><th>Task</th>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 </script>
 </body>
