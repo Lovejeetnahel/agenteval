@@ -54,7 +54,7 @@ task.yaml + src/  ──►  prompt  ──►  model  ──►  <file path="�
 | Module | Role |
 |--------|------|
 | `agenteval/tasks.py` | Loads tasks from `tasks/*/task.yaml` |
-| `agenteval/providers.py` | Model adapters: Anthropic, any OpenAI-compatible API, plus offline `reference` and `noop` |
+| `agenteval/providers.py` | Model adapters: Anthropic, any OpenAI-compatible API (OpenAI, Gemini), local Ollama models, plus offline `reference` and `noop` |
 | `agenteval/sandbox.py` | Copies the task to a temp folder, applies the model's edits, runs hidden tests with pytest |
 | `agenteval/runner.py` | Runs all tasks, records solve rate, test pass rate, tokens, latency and cost |
 | `dashboard/index.html` | Static leaderboard and per-task heatmap, built from `results/index.json` |
@@ -71,13 +71,27 @@ pip install -e .
 python -m agenteval list                      # see the tasks
 python -m agenteval validate                  # prove every task is solvable and non-trivial
 
+# free and local, no API key (install Ollama first)
+python -m agenteval run --provider ollama:qwen2.5-coder:7b
+
 export ANTHROPIC_API_KEY=...                  # or OPENAI_API_KEY (+ OPENAI_BASE_URL for any compatible API)
 python -m agenteval run --provider anthropic:<model>
 python -m agenteval run --provider openai:<model> --task T02 --task T10
 ```
 
 Or run it from GitHub: **Actions → Run evaluation → Run workflow**, enter a provider, and the results are
-committed and published to the dashboard automatically (add the API key as a repository secret first).
+committed and published to the dashboard automatically. `ollama:<model>` needs no key: the workflow installs
+Ollama on the runner and downloads the model. Hosted models need their API key as a repository secret.
+
+## Results so far
+
+| Model | Solved | Hidden tests passed | Notes |
+|---|---|---|---|
+| Reference solution | 10/10 | 100% | Upper bound, proves every task is solvable |
+| Gemini 3.8 Flash | 4/10 | 40% | 3 tasks not attempted: free-tier API limit |
+| Qwen 2.5 Coder 7B (local, free) | 2/10 | 83% | Most fixes were close but missed an edge case |
+
+The live dashboard always has the latest numbers.
 
 ## Adding a task
 
