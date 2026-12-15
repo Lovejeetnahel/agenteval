@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test a model · AgentEval</title>
+<meta name="description" content="Run the AgentEval coding benchmark on any AI model, right in your browser. The hidden tests run locally with Python in WebAssembly.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EDF0F5; --sheet:#FFFFFF; --ink:#13203A; --ink-2:#4A5670; --ink-3:#8590A6;
+    --line:#D6DCE6; --pass:#0F9D74; --fail:#D9534F; --void:#B9C1CF; --focus:#2F5BEA;
+    --bug:#2F5BEA; --sec:#B4389A; --feat:#D9730D;
+    --display:"Bricolage Grotesque", system-ui, sans-serif;
+    --text:"Public Sans", system-ui, sans-serif;
+    --mono:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.55 var(--text);font-variant-numeric:tabular-nums}
+  a{color:inherit;text-underline-offset:3px}
+  :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+  .brand{display:flex;align-items:center;gap:10px;font:700 15px/1 var(--display);color:var(--ink-2);padding:32px 0 0}
+  .brand a.back{margin-left:auto;font:600 14px/1 var(--text);text-decoration:none;border:1.5px solid var(--ink);padding:10px 14px;border-radius:999px}
+  .brand a.back:hover{background:var(--ink);color:#fff}
+  h1{font:800 clamp(38px,6vw,68px)/1 var(--display);letter-spacing:-0.03em;margin:48px 0 0;max-width:14ch}
+  .lede{font-size:18px;color:var(--ink-2);max-width:60ch;margin:18px 0 36px}
+  section{background:var(--sheet);border-radius:22px;padding:34px;margin:0 0 22px}
+  h2{font:800 26px/1.15 var(--display);letter-spacing:-0.015em;margin:0 0 6px}
+  .sub{color:var(--ink-2);margin:0 0 24px;font-size:15px}
+
+  form{display:grid;grid-template-columns:1fr 1fr;gap:20px 24px}
+  label{display:block;font-weight:600;font-size:14px;margin-bottom:7px}
+  .hint{display:block;font-weight:400;color:var(--ink-3);font-size:13px;margin-top:6px}
+  input[type=text],input[type=password],input[type=url],select{width:100%;font:500 15px/1.3 var(--text);color:var(--ink);background:var(--paper);border:1.5px solid transparent;border-radius:12px;padding:12px 14px}
+  input:focus,select:focus{border-color:var(--ink);outline:none;background:#fff}
+  .full{grid-column:1 / -1}
+  .tasks{display:flex;flex-wrap:wrap;gap:8px}
+  .tasks label{display:flex;align-items:center;gap:8px;margin:0;font-weight:500;font-size:14px;background:var(--paper);border-radius:999px;padding:8px 14px 8px 10px;cursor:pointer;user-select:none}
+  .tasks input{accent-color:var(--ink);width:16px;height:16px;margin:0}
+  .tasks i{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+  button{font:700 15px/1 var(--text);border:0;border-radius:999px;padding:15px 24px;cursor:pointer}
+  .primary{background:var(--ink);color:#fff}
+  .primary:disabled{background:var(--ink-3);cursor:wait}
+  .ghost{background:transparent;color:var(--ink);border:1.5px solid var(--ink);padding:13.5px 20px}
+  .privacy{font-size:13.5px;color:var(--ink-2);max-width:60ch}
+  .notice{background:#FFF3D6;color:#6B4700;border-radius:12px;padding:12px 14px;font-size:14px}
+
+  .summary{display:grid;grid-template-columns:auto repeat(3,1fr);gap:28px;align-items:end;margin-bottom:10px}
+  .summary strong{font:800 56px/0.9 var(--display);letter-spacing:-0.03em}
+  .summary .k{font-weight:700;font-size:20px}
+  .summary small{display:block;color:var(--ink-3);font-size:13px;font-weight:500;margin-top:3px}
+  .status{color:var(--ink-2);font-size:14.5px;min-height:22px;margin:4px 0 18px}
+  .row{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:minmax(0,1fr) 220px 150px;gap:18px;align-items:center}
+  .row b{display:block;font-size:15.5px;line-height:1.3}
+  .row .meta{display:flex;gap:8px;align-items:center;margin-top:4px;font-size:13px;color:var(--ink-2)}
+  .row .meta i{width:8px;height:8px;border-radius:50%}
+  .pips{display:flex;flex-wrap:wrap;gap:3px}
+  .pip{width:11px;height:11px;border-radius:3px;background:var(--line)}
+  .pip.ok{background:var(--pass)} .pip.no{background:var(--fail)}
+  .pip.void{background:repeating-linear-gradient(135deg,var(--void) 0 2px,transparent 2px 4px);outline:1px solid var(--void);outline-offset:-1px}
+  .state{font-size:13.5px;color:var(--ink-2)}
+  .state.ok{color:var(--pass);font-weight:700}
+  .state.busy::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;border:2px solid var(--ink-3);border-top-color:transparent;margin-right:7px;vertical-align:-1px;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.state.busy::before{animation:none}}
+  details{grid-column:1 / -1}
+  summary{cursor:pointer;font-size:13.5px;color:var(--ink-2);font-weight:600}
+  pre{margin:10px 0 0;background:var(--ink);color:#E6EBF5;border-radius:12px;padding:16px;overflow:auto;max-height:420px;font:500 12.5px/1.6 var(--mono);white-space:pre}
+  .err{color:var(--fail);font-size:13px;margin-top:6px;overflow-wrap:anywhere}
+  .how{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin:0;padding:0;list-style:none;counter-reset:s}
+  .how li{counter-increment:s;color:var(--ink-2);font-size:15px}
+  .how li::before{content:counter(s);display:block;font:800 26px/1 var(--display);color:var(--ink-3);margin-bottom:8px}
+  .how b{display:block;color:var(--ink);margin-bottom:3px}
+  footer{color:var(--ink-2);font-size:14px;padding:10px 0 60px}
+  [hidden]{display:none !important}
+  @media (max-width:760px){
+    section{padding:24px 18px;border-radius:18px}
+    form{grid-template-columns:1fr}
+    .summary{grid-template-columns:1fr 1fr;gap:18px}
+    .row{grid-template-columns:1fr;gap:10px}
+    .how{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="7" fill="#13203A"/><path d="M7 13.5l4 4 8-9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    AgentEval
+    <a class="back" href="./">See the leaderboard</a>
+  </div>
+
+  <h1>Test a model in your browser</h1>
+  <p class="lede">Pick a model and run the same 10 tasks as the leaderboard. Your browser asks the model for each fix, then runs the hidden tests itself with Python compiled to WebAssembly. Nothing goes through a server of ours.</p>
+
+  <section aria-labelledby="setup">
+    <h2 id="setup">Set up the run</h2>
+    <p class="sub">Not sure where to start? Choose "Reference solution" to watch the sandbox work without any key.</p>
+    <form id="form" autocomplete="off">
+      <div>
+        <label for="provider">Model provider</label>
+        <select id="provider"></select>
+        <span class="hint" id="providerHint"></span>
+      </div>
+      <div id="modelBox">
+        <label for="model">Model name</label>
+        <input type="text" id="model" spellcheck="false">
+        <span class="hint" id="modelHint"></span>
+      </div>
+      <div id="keyBox">
+        <label for="key">API key</label>
+        <input type="password" id="key" spellcheck="false" placeholder="Paste your key">
+        <span class="hint">Kept in this tab only and sent straight to the provider. Closing the tab forgets it.</span>
+      </div>
+      <div id="baseBox">
+        <label for="base">API address</label>
+        <input type="url" id="base" spellcheck="false">
+        <span class="hint" id="baseHint">Any OpenAI-compatible endpoint, ending before /chat/completions.</span>
+      </div>
+      <div class="full">
+        <label>Tasks</label>
+        <div class="tasks" id="tasks"></div>
+      </div>
+      <div class="full notice" id="ollamaNote" hidden>
+        To let this page reach Ollama on your computer, start it with
+        <code>OLLAMA_ORIGINS=https://lovejeetnahel.github.io ollama serve</code>, then run
+        <code>ollama pull qwen2.5-coder:7b</code>.
+      </div>
+      <div class="full actions">
+        <button type="submit" class="primary" id="run">Run the benchmark</button>
+        <button type="button" class="ghost" id="stop" hidden>Stop</button>
+        <span class="privacy">Browser runs aren't added to the public leaderboard. You can download the results as JSON.</span>
+      </div>
+    </form>
+  </section>
+
+  <section aria-labelledby="res" id="results" hidden>
+    <h2 id="res">Results</h2>
+    <div class="summary">
+      <div><strong id="sSolved">0/0</strong><small>tasks solved</small></div>
+      <div class="k" id="sTests">—<small>hidden tests passed</small></div>
+      <div class="k" id="sTime">—<small>total time</small></div>
+      <div class="k" id="sTokens">—<small>tokens used</small></div>
+    </div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+    <div id="rows"></div>
+    <div class="actions" style="margin-top:22px">
+      <button type="button" class="ghost" id="download" hidden>Download results (JSON)</button>
+    </div>
+  </section>
+
+  <section aria-labelledby="hw">
+    <h2 id="hw">What happens when you press Run</h2>
+    <p class="sub">The same rules as the leaderboard, so a browser score means the same thing.</p>
+    <ol class="how">
+      <li><b>The model gets the ticket</b>Your browser sends the task and the starting code, never the tests.</li>
+      <li><b>Only allowed files are kept</b>Anything outside the task's allowed files is ignored, so tests can't be edited.</li>
+      <li><b>pytest runs in your browser</b>Pyodide runs the hidden tests in a background worker, stopped after 60 seconds.</li>
+    </ol>
+  </section>
+
+  <footer>Built by Lovejeet Singh. Source on <a href="https://github.com/Lovejeetnahel/agenteval">GitHub</a>.</footer>
+</div>
+
+<script>
+const PROVIDERS = {
+  reference: {label: "Reference solution (no key, checks the sandbox)", kind: "reference", key: false, model: false,
+    hint: "Uses the hand-written answers. Should score 10/10."},
+  gemini: {label: "Google Gemini", kind: "gemini", model: "gemini-3.8-flash", key: true,
+    hint: "Free key at aistudio.google.com. Free keys have a daily limit."},
+  openrouter: {label: "OpenRouter (many free models)", kind: "openai", base: "https://openrouter.ai/api/v1", key: true, model: "",
+    modelHint: "Copy a model ID from openrouter.ai/models. IDs ending in :free cost nothing.", hint: "Key at openrouter.ai/keys."},
+  openai: {label: "OpenAI", kind: "openai", base: "https://api.openai.com/v1", key: true, model: "", modelHint: "For example the model ID shown in your OpenAI dashboard.",
+    completionTokens: true},
+  anthropic: {label: "Anthropic Claude", kind: "anthropic", model: "claude-sonnet-5-5", key: true, hint: "Key at console.anthropic.com."},
+  ollama: {label: "Ollama on this computer (free, local)", kind: "openai", base: "http://localhost:11434/v1", key: false, model: "qwen2.5-coder:7b",
+    hint: "Runs an open-source model on your own machine."},
+  custom: {label: "Other OpenAI-compatible API", kind: "openai", base: "", key: true, model: "", editBase: true,
+    hint: "Groq, Together, DeepSeek, a vLLM server and others."},
+};
+const CAT = {"bug-fix": ["Bug fix", "var(--bug)"], "security": ["Security", "var(--sec)"], "feature": ["Feature", "var(--feat)"]};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let DATA, worker, stopRequested = false, lastRun = null;
+
+/* ---------- setup ---------- */
+for (const [id, p] of Object.entries(PROVIDERS)) $("provider").add(new Option(p.label, id));
+$("provider").addEventListener("change", syncForm);
+function syncForm() {
+  const p = PROVIDERS[$("provider").value];
+  $("providerHint").textContent = p.hint || "";
+  $("modelBox").hidden = p.model === false;
+  $("model").value = p.model || "";
+  $("model").placeholder = p.model === "" ? "Model ID" : "";
+  $("modelHint").textContent = p.modelHint || "";
+  $("keyBox").hidden = !p.key;
+  $("baseBox").hidden = !(p.editBase || $("provider").value === "ollama");
+  $("base").value = p.base || "";
+  $("ollamaNote").hidden = $("provider").value !== "ollama";
+}
+
+fetch("tasks.json").then(r => r.json()).then(d => {
+  DATA = d;
+  $("tasks").innerHTML = d.tasks.map(t => {
+    const [n, c] = CAT[t.category] || [t.category, "var(--ink-3)"];
+    return `<label title="${esc(t.title)}"><input type="checkbox" value="${t.id}" checked><i style="background:${c}"></i>${esc(t.id)} ${esc(t.title.split(" ").slice(0, 3).join(" "))}…</label>`;
+  }).join("");
+  syncForm();
+  if (new URLSearchParams(location.search).has("selftest")) { $("provider").value = "reference"; syncForm(); start(); }
+}).catch(() => { $("tasks").innerHTML = '<span class="err">Couldn\'t load the tasks. Refresh the page to try again.</span>'; });
+
+/* ---------- sandbox worker ---------- */
+function newWorker() {
+  worker = new Worker("sandbox-worker.js");
+  return new Promise((res, rej) => {
+    worker.onmessage = e => e.data.type === "ready" ? res() : rej(new Error(e.data.message));
+    worker.onerror = e => rej(new Error(e.message || "The Python sandbox failed to load."));
+    worker.postMessage({type: "warmup"});
+  });
+}
+function runInSandbox(task, timeoutMs = 60000) {
+  return new Promise(resolve => {
+    const timer = setTimeout(() => { worker.terminate(); worker = null; resolve({timedOut: true, passed: 0}); }, timeoutMs);
+    worker.onmessage = e => { clearTimeout(timer); resolve(e.data.type === "error" ? {sandboxError: e.data.message, passed: 0} : e.data); };
+    worker.postMessage({task});
+  });
+}
+
+/* ---------- model calls ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function post(url, headers, body) {
+  let wait = 5000;
+  for (let i = 0; ; i++) {
+    const r = await fetch(url, {method: "POST", headers: {"content-type": "application/json", ...headers}, body: JSON.stringify(body)});
+    if ([429, 500, 502, 503, 529].includes(r.status) && i < 3) {
+      const ra = Number(r.headers.get("retry-after"));
+      await sleep(Math.min(Math.max(wait, ra * 1000 || 0), 60000)); wait *= 2; continue;
+    }
+    const text = await r.text();
+    if (!r.ok) throw new Error(`${r.status}: ${text.slice(0, 240)}`);
+    return JSON.parse(text);
+  }
+}
+async function askModel(p, cfg, task) {
+  const sys = DATA.system_prompt, user = task.user_prompt;
+  if (p.kind === "gemini") {
+    const d = await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`,
+      {"x-goog-api-key": cfg.key},
+      {systemInstruction: {parts: [{text: sys}]}, contents: [{role: "user", parts: [{text: user}]}], generationConfig: {maxOutputTokens: 8000}});
+    const text = (d.candidates?.[0]?.content?.parts || []).map(x => x.text || "").join("");
+    return {text, tin: d.usageMetadata?.promptTokenCount || 0, tout: d.usageMetadata?.candidatesTokenCount || 0};
+  }
+  if (p.kind === "anthropic") {
+    const d = await post("https://api.anthropic.com/v1/messages",
+      {"x-api-key": cfg.key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true"},
+      {model: cfg.model, max_tokens: 8000, system: sys, messages: [{role: "user", content: user}]});
+    return {text: (d.content || []).map(x => x.text || "").join(""), tin: d.usage?.input_tokens || 0, tout: d.usage?.output_tokens || 0};
+  }
+  const body = {model: cfg.model, messages: [{role: "system", content: sys}, {role: "user", content: user}]};
+  body[p.completionTokens ? "max_completion_tokens" : "max_tokens"] = 8000;
+  const d = await post(cfg.base.replace(/\/+$/, "") + "/chat/completions", cfg.key ? {authorization: "Bearer " + cfg.key} : {}, body);
+  return {text: d.choices?.[0]?.message?.content || "", tin: d.usage?.prompt_tokens || 0, tout: d.usage?.completion_tokens || 0};
+}
+// Same rules as agenteval/providers.py parse_files
+function parseFiles(text) {
+  const files = {}, re = /<file path="([^"]+)">\n?([\s\S]*?)<\/file>/g;
+  for (const m of text.matchAll(re)) {
+    let body = m[2].replace(/^```[a-zA-Z]*\n/, "").replace(/\n```\s*$/, "\n");
+    files[m[1].trim()] = body.endsWith("\n") ? body : body + "\n";
+  }
+  return files;
+}
+
+/* ---------- run ---------- */
+$("form").addEventListener("submit", e => { e.preventDefault(); start(); });
+$("stop").addEventListener("click", () => { stopRequested = true; $("stop").disabled = true; setStatus("Stopping after the current task…"); });
+$("download").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(lastRun, null, 2)], {type: "application/json"});
+  const a = Object.assign(document.createElement("a"), {href: URL.createObjectURL(blob), download: `agenteval-${lastRun.provider.replace(/[^a-z0-9.-]+/gi, "_")}.json`});
+  a.click(); URL.revokeObjectURL(a.href);
+});
+const setStatus = t => $("status").textContent = t;
+const pips = (n, passed, cls) => Array.from({length: n}, (_, k) => `<i class="pip ${cls || (k < passed ? "ok" : "no")}"></i>`).join("");
+
+async function start() {
+  const pid = $("provider").value, p = PROVIDERS[pid];
+  const cfg = {model: $("model").value.trim(), key: $("key").value.trim(), base: $("base").value.trim() || p.base};
+  const chosen = [...document.querySelectorAll("#tasks input:checked")].map(x => x.value);
+  const tasks = DATA.tasks.filter(t => chosen.includes(t.id));
+  if (!tasks.length) return alertBox("Choose at least one task.");
+  if (p.model !== false && !cfg.model) return alertBox("Enter a model name.");
+  if (p.key && !cfg.key) return alertBox("Paste your API key for this provider.");
+  if (p.editBase && !/^https?:\/\//.test(cfg.base)) return alertBox("Enter the API address, starting with https://");
+
+  stopRequested = false;
+  $("run").disabled = true; $("run").textContent = "Running…"; $("stop").hidden = false; $("stop").disabled = false; $("download").hidden = true;
+  $("results").hidden = false;
+  const providerName = pid === "reference" ? "reference" : `${pid}:${cfg.model}`;
+  $("rows").innerHTML = tasks.map(t => {
+    const [n, c] = CAT[t.category] || [t.category, "var(--ink-3)"];
+    return `<div class="row" id="row-${t.id}"><div><b>${esc(t.title)}</b><span class="meta"><i style="background:${c}"></i>${n}, ${esc(t.difficulty)}, ${t.test_count} hidden tests</span><div class="err" hidden></div></div>
+      <div class="pips">${pips(t.test_count, 0, " ")}</div><div class="state">Waiting</div></div>`;
+  }).join("");
+  $("results").scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+
+  const results = [], t0 = performance.now();
+  const update = () => {
+    const done = results.filter(r => !r.error);
+    const solved = results.filter(r => r.solved).length, total = tasks.reduce((a, t) => a + t.test_count, 0);
+    $("sSolved").textContent = `${solved}/${tasks.length}`;
+    $("sTests").firstChild.textContent = results.length ? Math.round(100 * results.reduce((a, r) => a + r.passed, 0) / total) + "%" : "—";
+    $("sTime").firstChild.textContent = Math.round((performance.now() - t0) / 1000) + "s";
+    const tok = results.reduce((a, r) => a + r.input_tokens + r.output_tokens, 0);
+    $("sTokens").firstChild.textContent = tok ? (tok / 1000).toFixed(1) + "k" : "—";
+  };
+
+  try {
+    if (!worker) { setStatus("Loading Python in your browser. The first time takes about 10–20 seconds…"); await newWorker(); }
+  } catch (err) {
+    setStatus("The Python sandbox couldn't load: " + err.message + " Check your connection and try again.");
+    return finish();
+  }
+
+  for (const t of tasks) {
+    if (stopRequested) break;
+    const row = $("row-" + t.id), state = row.querySelector(".state"), pipBox = row.querySelector(".pips"), errBox = row.querySelector(".err");
+    const rec = {task: t.id, title: t.title, category: t.category, total: t.test_count, passed: 0, solved: false,
+      input_tokens: 0, output_tokens: 0, latency_s: 0, files_changed: [], error: null};
+    state.className = "state busy"; state.textContent = pid === "reference" ? "Loading answer" : "Asking the model";
+    setStatus(`${t.id}: ${state.textContent.toLowerCase()}…`);
+    let files = {}, raw = "";
+    const ts = performance.now();
+    try {
+      if (pid === "reference") files = t.reference;
+      else {
+        const a = await askModel(p, cfg, t);
+        raw = a.text; rec.input_tokens = a.tin; rec.output_tokens = a.tout; files = parseFiles(a.text);
+      }
+    } catch (err) {
+      rec.error = String(err.message || err);
+      rec.latency_s = +((performance.now() - ts) / 1000).toFixed(1);
+      pipBox.innerHTML = pips(t.test_count, 0, "void");
+      state.className = "state"; state.textContent = "Not attempted";
+      errBox.hidden = false; errBox.textContent = "The model's API failed: " + rec.error;
+      results.push(rec); update(); continue;
+    }
+    rec.latency_s = +((performance.now() - ts) / 1000).toFixed(1);
+    const changed = Object.fromEntries(Object.entries(files).filter(([n]) => t.editable.includes(n)));
+    rec.files_changed = Object.keys(changed).sort();
+    state.textContent = "Running hidden tests";
+    setStatus(`${t.id}: running ${t.test_count} hidden tests…`);
+    if (!worker) await newWorker();
+    const out = await runInSandbox({id: t.id, src: {...t.src, ...changed}, tests: t.tests});
+    rec.passed = Math.min(out.passed || 0, t.test_count);
+    rec.solved = rec.passed === t.test_count && !out.failed && !out.errors && !out.timedOut && !out.sandboxError;
+    if (out.timedOut) { errBox.hidden = false; errBox.textContent = "Stopped after 60 seconds (probably an infinite loop)."; }
+    if (out.sandboxError) { errBox.hidden = false; errBox.textContent = "Sandbox error: " + out.sandboxError; }
+    pipBox.innerHTML = pips(t.test_count, rec.passed);
+    state.className = rec.solved ? "state ok" : "state";
+    state.textContent = rec.solved ? "Solved" : `${rec.passed}/${t.test_count} tests passed`;
+    if (!rec.files_changed.length && pid !== "reference") { errBox.hidden = false; errBox.textContent = "The model didn't return any file it was allowed to change."; }
+    if (raw) row.insertAdjacentHTML("beforeend", `<details><summary>See the model's answer</summary><pre>${esc(raw)}</pre></details>`);
+    results.push(rec); update();
+  }
+  const solved = results.filter(r => r.solved).length;
+  setStatus(stopRequested ? `Stopped. ${solved} of ${results.length} finished tasks solved.` : `Done. ${solved} of ${tasks.length} tasks solved.`);
+  lastRun = {provider: providerName, run_at: new Date().toISOString(), runner: "browser (Pyodide)", results};
+  window.__agentevalDone = {solved, tasks: tasks.length, results};
+  finish();
+}
+function finish() {
+  $("run").disabled = false; $("run").textContent = "Run the benchmark"; $("stop").hidden = true;
+  $("download").hidden = !lastRun;
+}
+function alertBox(msg) { $("results").hidden = false; $("rows").innerHTML = ""; setStatus(msg); }
+</script>
+</body>
+</html>

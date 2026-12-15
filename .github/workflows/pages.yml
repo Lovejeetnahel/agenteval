@@ -22,11 +22,16 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Assemble site
         run: |
+          pip install -e .
           mkdir -p _site/results
-          cp dashboard/index.html _site/
+          cp dashboard/* _site/
           cp results/*.json _site/results/ 2>/dev/null || true
+          python tools/build_site_data.py _site/tasks.json
       - uses: actions/configure-pages@v5
         with:
           enablement: true

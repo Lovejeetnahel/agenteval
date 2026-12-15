@@ -1,0 +1,27 @@
+name: Browser sandbox
+# Proves the in-browser runner works: the reference solution must solve every task
+# when the hidden tests run under Pyodide in a real Chromium.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the site
+        run: |
+          pip install -e . playwright
+          python -m playwright install --with-deps chromium
+          mkdir -p _site/results && cp dashboard/* _site/ && cp results/*.json _site/results/
+          python tools/build_site_data.py _site/tasks.json
+      - name: Run every task in the browser
+        run: |
+          (cd _site && python -m http.server 8000 >/dev/null 2>&1 &)
+          python tools/browser_selftest.py http://localhost:8000/try.html?selftest
