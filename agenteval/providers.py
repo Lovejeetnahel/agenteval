@@ -133,6 +133,7 @@ class OpenAIProvider(Provider):
         self.name = f"openai:{model}"
         self.max_tokens = max_tokens
         self.key = os.environ.get("OPENAI_API_KEY")
+        self.timeout = 300.0
         default = GEMINI_OPENAI_URL if model.startswith("gemini") else "https://api.openai.com/v1"
         self.base = (os.environ.get("OPENAI_BASE_URL") or default).strip().rstrip("/")
         if not self.key:
@@ -149,7 +150,7 @@ class OpenAIProvider(Provider):
         }
         headers = {"authorization": f"Bearer {self.key}", "content-type": "application/json"}
         start = time.monotonic()
-        r = _post_with_retry(f"{self.base}/chat/completions", headers, body)
+        r = _post_with_retry(f"{self.base}/chat/completions", headers, body, timeout=self.timeout)
         latency = time.monotonic() - start
         data = r.json()
         text = data["choices"][0]["message"].get("content") or ""
@@ -158,12 +159,12 @@ class OpenAIProvider(Provider):
         return Completion(parse_files(text), tin, tout, round(latency, 2), _cost(self.model, tin, tout), text)
 
 
-def _post_with_retry(url: str, headers: dict, body: dict, attempts: int = 7) -> httpx.Response:
+def _post_with_retry(url: str, headers: dict, body: dict, attempts: int = 7, timeout: float = 300) -> httpx.Response:
     """POST with patient retries: free API tiers often answer 429/503 under load."""
     delay = 5.0
     for i in range(attempts):
         try:
-            r = httpx.post(url, headers=headers, content=json.dumps(body), timeout=300)
+            r = httpx.post(url, headers=headers, content=json.dumps(body), timeout=timeout)
             if r.status_code in (429, 500, 502, 503, 529) and i < attempts - 1:
                 wait = delay
                 retry_after = r.headers.get("retry-after", "")
@@ -182,6 +183,22 @@ def _post_with_retry(url: str, headers: dict, body: dict, attempts: int = 7) -> 
     raise RuntimeError("unreachable")
 
 
+class OllamaProvider(OpenAIProvider):
+    """Open-weight model served locally by Ollama (OpenAI-compatible API). Costs nothing per token."""
+
+    def __init__(self, model: str, max_tokens: int = 8000):
+        os.environ.setdefault("OPENAI_API_KEY", "ollama")
+        super().__init__(model, max_tokens)
+        self.name = f"ollama:{model}"
+        self.base = (os.environ.get("OLLAMA_BASE_URL") or "http://localhost:11434/v1").rstrip("/")
+        self.timeout = 1500.0  # CPU-only machines are slow
+
+    def solve(self, task: Task) -> Completion:
+        comp = super().solve(task)
+        comp.cost_usd = 0.0
+        return comp
+
+
 def get_provider(spec: str) -> Provider:
     if spec == "reference":
         return ReferenceProvider()
@@ -192,4 +209,6 @@ def get_provider(spec: str) -> Provider:
         return AnthropicProvider(model)
     if kind == "openai" and model:
         return OpenAIProvider(model)
-    raise ValueError(f"Unknown provider '{spec}'. Use reference, noop, anthropic:<model> or openai:<model>.")
+    if kind == "ollama" and model:
+        return OllamaProvider(model)
+    raise ValueError(f"Unknown provider '{spec}'. Use reference, noop, anthropic:<model>, openai:<model> or ollama:<model>.")

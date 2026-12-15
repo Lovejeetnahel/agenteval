@@ -1,34 +1,51 @@
 name: Run evaluation
 # Manually run a model against all tasks and publish the results to the dashboard.
-# Add the API key you need as a repository secret (ANTHROPIC_API_KEY or OPENAI_API_KEY).
+#   ollama:<model>     free open-source model, runs on the GitHub runner itself (no key needed)
+#   openai:<model>     OpenAI, or Gemini (openai:gemini-...), or any OpenAI-compatible API via OPENAI_BASE_URL
+#   anthropic:<model>  needs the ANTHROPIC_API_KEY secret
 on:
   workflow_dispatch:
     inputs:
       provider:
-        description: "Provider, e.g. anthropic:claude-sonnet-5-5, openai:gpt-5.1, or openai:<model> with OPENAI_BASE_URL"
+        description: "e.g. ollama:qwen2.5-coder:7b, openai:gemini-3.8-flash, anthropic:claude-sonnet-5-5"
         required: true
+        default: "ollama:qwen2.5-coder:7b"
 permissions:
   contents: write
 jobs:
   eval:
     runs-on: ubuntu-latest
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -e .
+      - name: Start Ollama and download the model
+        if: startsWith(inputs.provider, 'ollama:')
+        env:
+          PROVIDER: ${{ inputs.provider }}
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          OLLAMA_CONTEXT_LENGTH=16384 nohup ollama serve > /tmp/ollama.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:11434/api/version && break; sleep 2; done
+          ollama pull "${PROVIDER#ollama:}"
       - name: Run
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          AGENTEVAL_TASK_DELAY: "20"
           OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL || secrets.OPENAI_BASE_URL }}
-        run: python -m agenteval run --provider "${{ inputs.provider }}"
+          AGENTEVAL_TASK_DELAY: ${{ startsWith(inputs.provider, 'ollama:') && '0' || '20' }}
+          PROVIDER: ${{ inputs.provider }}
+        run: python -m agenteval run --provider "$PROVIDER"
       - name: Commit results
+        env:
+          PROVIDER: ${{ inputs.provider }}
         run: |
           git config user.name "agenteval-bot"
           git config user.email "agenteval-bot@users.noreply.github.com"
           git add results
-          git commit -m "results: ${{ inputs.provider }}" || echo "nothing to commit"
+          git commit -m "results: $PROVIDER" || echo "nothing to commit"
+          git pull --rebase origin main
           git push
