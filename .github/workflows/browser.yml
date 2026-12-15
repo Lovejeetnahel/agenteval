@@ -24,4 +24,9 @@ jobs:
       - name: Run every task in the browser
         run: |
           (cd _site && python -m http.server 8000 >/dev/null 2>&1 &)
-          python tools/browser_selftest.py http://localhost:8000/try.html?selftest
+          python tools/browser_selftest.py "http://localhost:8000/try.html?selftest"
+      - name: Run every task through the "Your own agent" option
+        run: |
+          (python tools/reference_agent_server.py 8799 >/dev/null 2>&1 &)
+          sleep 2
+          python tools/browser_selftest.py "http://localhost:8000/try.html?selftest&provider=agent&base=http://localhost:8799"

@@ -94,15 +94,15 @@
     <a class="back" href="./">See the leaderboard</a>
   </div>
 
-  <h1>Test a model in your browser</h1>
-  <p class="lede">Pick a model and run the same 10 tasks as the leaderboard. Your browser asks the model for each fix, then runs the hidden tests itself with Python compiled to WebAssembly. Nothing goes through a server of ours.</p>
+  <h1>Test a model or your own agent</h1>
+  <p class="lede">Run the same 10 tasks as the leaderboard on any model, or on an agent you built. Your browser asks for each fix, then runs the hidden tests itself with Python compiled to WebAssembly. Nothing goes through a server of ours.</p>
 
   <section aria-labelledby="setup">
     <h2 id="setup">Set up the run</h2>
-    <p class="sub">Not sure where to start? Choose "Reference solution" to watch the sandbox work without any key.</p>
+    <p class="sub">Test a hosted model, a free local model, or your own agent. Not sure where to start? Choose "Reference solution" to watch the sandbox work without any key.</p>
     <form id="form" autocomplete="off">
       <div>
-        <label for="provider">Model provider</label>
+        <label for="provider">What to test</label>
         <select id="provider"></select>
         <span class="hint" id="providerHint"></span>
       </div>
@@ -112,18 +112,25 @@
         <span class="hint" id="modelHint"></span>
       </div>
       <div id="keyBox">
-        <label for="key">API key</label>
+        <label for="key" id="keyLabel">API key</label>
         <input type="password" id="key" spellcheck="false" placeholder="Paste your key">
         <span class="hint">Kept in this tab only and sent straight to the provider. Closing the tab forgets it.</span>
       </div>
       <div id="baseBox">
-        <label for="base">API address</label>
+        <label for="base" id="baseLabel">API address</label>
         <input type="url" id="base" spellcheck="false">
         <span class="hint" id="baseHint">Any OpenAI-compatible endpoint, ending before /chat/completions.</span>
       </div>
       <div class="full">
         <label>Tasks</label>
         <div class="tasks" id="tasks"></div>
+      </div>
+      <div class="full notice" id="agentNote" hidden>
+        Your agent needs one endpoint that accepts a POST with the task as JSON and answers
+        <code>{"files": {"name.py": "full new contents"}}</code>. It must allow requests from this site (CORS).
+        A 60-line working example is in <a href="https://github.com/Lovejeetnahel/agenteval/blob/main/examples/agent_server.py">examples/agent_server.py</a>,
+        and the full contract is in <a href="https://github.com/Lovejeetnahel/agenteval/blob/main/docs/AGENT_PROTOCOL.md">AGENT_PROTOCOL.md</a>.
+        Prefer to keep everything on your machine? Run <code>python -m agenteval run --provider "cmd:your-agent-command"</code> instead.
       </div>
       <div class="full notice" id="ollamaNote" hidden>
         To let this page reach Ollama on your computer, start it with
@@ -168,6 +175,8 @@
 
 <script>
 const PROVIDERS = {
+  agent: {label: "Your own agent (web address)", kind: "agent", key: false, model: false, editBase: true, token: true,
+    hint: "Test the agent you built, not just a model. It gets each task as JSON and sends back the changed files."},
   reference: {label: "Reference solution (no key, checks the sandbox)", kind: "reference", key: false, model: false,
     hint: "Uses the hand-written answers. Should score 10/10."},
   gemini: {label: "Google Gemini", kind: "gemini", model: "gemini-3.8-flash", key: true,
@@ -197,9 +206,15 @@ function syncForm() {
   $("model").value = p.model || "";
   $("model").placeholder = p.model === "" ? "Model ID" : "";
   $("modelHint").textContent = p.modelHint || "";
-  $("keyBox").hidden = !p.key;
+  $("keyBox").hidden = !p.key && !p.token;
+  $("keyLabel").textContent = p.token ? "Access token (optional)" : "API key";
+  $("key").placeholder = p.token ? "Only if your agent asks for one" : "Paste your key";
   $("baseBox").hidden = !(p.editBase || $("provider").value === "ollama");
+  $("baseLabel").textContent = p.kind === "agent" ? "Agent address" : "API address";
+  $("base").placeholder = p.kind === "agent" ? "http://localhost:8787" : "";
+  $("baseHint").textContent = p.kind === "agent" ? "The full web address your agent listens on." : "Any OpenAI-compatible endpoint, ending before /chat/completions.";
   $("base").value = p.base || "";
+  $("agentNote").hidden = p.kind !== "agent";
   $("ollamaNote").hidden = $("provider").value !== "ollama";
 }
 
@@ -210,7 +225,12 @@ fetch("tasks.json").then(r => r.json()).then(d => {
     return `<label title="${esc(t.title)}"><input type="checkbox" value="${t.id}" checked><i style="background:${c}"></i>${esc(t.id)} ${esc(t.title.split(" ").slice(0, 3).join(" "))}…</label>`;
   }).join("");
   syncForm();
-  if (new URLSearchParams(location.search).has("selftest")) { $("provider").value = "reference"; syncForm(); start(); }
+  const q = new URLSearchParams(location.search);
+  if (q.has("selftest")) {  // used by CI: ?selftest, or ?selftest&provider=agent&base=http://...
+    $("provider").value = q.get("provider") || "reference"; syncForm();
+    if (q.get("base")) $("base").value = q.get("base");
+    start();
+  }
 }).catch(() => { $("tasks").innerHTML = '<span class="err">Couldn\'t load the tasks. Refresh the page to try again.</span>'; });
 
 /* ---------- sandbox worker ---------- */
@@ -247,6 +267,14 @@ async function post(url, headers, body) {
 }
 async function askModel(p, cfg, task) {
   const sys = DATA.system_prompt, user = task.user_prompt;
+  if (p.kind === "agent") {
+    const d = await post(cfg.base, cfg.key ? {authorization: "Bearer " + cfg.key} : {}, task.agent_payload);
+    let files;
+    if (d.files && typeof d.files === "object") files = d.files;
+    else if (typeof d.text === "string") files = parseFiles(d.text);
+    else throw new Error('Your agent\'s reply needs "files" (an object) or "text" (a string).');
+    return {files, text: JSON.stringify(d, null, 2), tin: d.usage?.input_tokens || 0, tout: d.usage?.output_tokens || 0};
+  }
   if (p.kind === "gemini") {
     const d = await post(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`,
       {"x-goog-api-key": cfg.key},
@@ -294,12 +322,13 @@ async function start() {
   if (!tasks.length) return alertBox("Choose at least one task.");
   if (p.model !== false && !cfg.model) return alertBox("Enter a model name.");
   if (p.key && !cfg.key) return alertBox("Paste your API key for this provider.");
+  if (p.kind === "agent" && !/^https?:\/\//.test(cfg.base)) return alertBox("Enter your agent's web address, starting with http:// or https://");
   if (p.editBase && !/^https?:\/\//.test(cfg.base)) return alertBox("Enter the API address, starting with https://");
 
   stopRequested = false;
   $("run").disabled = true; $("run").textContent = "Running…"; $("stop").hidden = false; $("stop").disabled = false; $("download").hidden = true;
   $("results").hidden = false;
-  const providerName = pid === "reference" ? "reference" : `${pid}:${cfg.model}`;
+  const providerName = pid === "reference" ? "reference" : p.kind === "agent" ? `agent:${cfg.base}` : `${pid}:${cfg.model}`;
   $("rows").innerHTML = tasks.map(t => {
     const [n, c] = CAT[t.category] || [t.category, "var(--ink-3)"];
     return `<div class="row" id="row-${t.id}"><div><b>${esc(t.title)}</b><span class="meta"><i style="background:${c}"></i>${n}, ${esc(t.difficulty)}, ${t.test_count} hidden tests</span><div class="err" hidden></div></div>
@@ -330,7 +359,7 @@ async function start() {
     const row = $("row-" + t.id), state = row.querySelector(".state"), pipBox = row.querySelector(".pips"), errBox = row.querySelector(".err");
     const rec = {task: t.id, title: t.title, category: t.category, total: t.test_count, passed: 0, solved: false,
       input_tokens: 0, output_tokens: 0, latency_s: 0, files_changed: [], error: null};
-    state.className = "state busy"; state.textContent = pid === "reference" ? "Loading answer" : "Asking the model";
+    state.className = "state busy"; state.textContent = pid === "reference" ? "Loading answer" : p.kind === "agent" ? "Asking your agent" : "Asking the model";
     setStatus(`${t.id}: ${state.textContent.toLowerCase()}…`);
     let files = {}, raw = "";
     const ts = performance.now();
@@ -338,7 +367,7 @@ async function start() {
       if (pid === "reference") files = t.reference;
       else {
         const a = await askModel(p, cfg, t);
-        raw = a.text; rec.input_tokens = a.tin; rec.output_tokens = a.tout; files = parseFiles(a.text);
+        raw = a.text; rec.input_tokens = a.tin; rec.output_tokens = a.tout; files = a.files || parseFiles(a.text);
       }
     } catch (err) {
       rec.error = String(err.message || err);
@@ -362,8 +391,8 @@ async function start() {
     pipBox.innerHTML = pips(t.test_count, rec.passed);
     state.className = rec.solved ? "state ok" : "state";
     state.textContent = rec.solved ? "Solved" : `${rec.passed}/${t.test_count} tests passed`;
-    if (!rec.files_changed.length && pid !== "reference") { errBox.hidden = false; errBox.textContent = "The model didn't return any file it was allowed to change."; }
-    if (raw) row.insertAdjacentHTML("beforeend", `<details><summary>See the model's answer</summary><pre>${esc(raw)}</pre></details>`);
+    if (!rec.files_changed.length && pid !== "reference") { errBox.hidden = false; errBox.textContent = (p.kind === "agent" ? "Your agent" : "The model") + " didn't return any file it was allowed to change."; }
+    if (raw) row.insertAdjacentHTML("beforeend", `<details><summary>See the full answer</summary><pre>${esc(raw)}</pre></details>`);
     results.push(rec); update();
   }
   const solved = results.filter(r => r.solved).length;

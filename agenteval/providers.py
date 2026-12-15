@@ -211,4 +211,7 @@ def get_provider(spec: str) -> Provider:
         return OpenAIProvider(model)
     if kind == "ollama" and model:
         return OllamaProvider(model)
-    raise ValueError(f"Unknown provider '{spec}'. Use reference, noop, anthropic:<model>, openai:<model> or ollama:<model>.")
+    if kind in ("agent", "cmd") and model:
+        from .agents import CommandAgentProvider, HttpAgentProvider
+        return HttpAgentProvider(model) if kind == "agent" else CommandAgentProvider(model)
+    raise ValueError(f"Unknown provider '{spec}'. Use reference, noop, anthropic:<model>, openai:<model>, ollama:<model>, agent:<url> or cmd:<command>.")

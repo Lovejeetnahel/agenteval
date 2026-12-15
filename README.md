@@ -83,6 +83,19 @@ Or run it from GitHub: **Actions → Run evaluation → Run workflow**, enter a 
 committed and published to the dashboard automatically. `ollama:<model>` needs no key: the workflow installs
 Ollama on the runner and downloads the model. Hosted models need their API key as a repository secret.
 
+## Test your own agent
+
+Grade an agent you built, not only a raw model. The agent never sees the hidden tests.
+
+```bash
+python -m agenteval run --provider "cmd:python my_agent.py"           # a local program, edits files in a folder
+python -m agenteval run --provider agent:http://localhost:8787        # an HTTP endpoint that returns changed files
+```
+
+The website's **Test a model** page also accepts an agent's web address and runs the hidden tests in the
+browser with Pyodide. The full contract is in [docs/AGENT_PROTOCOL.md](docs/AGENT_PROTOCOL.md), with working
+examples in [`examples/`](examples/).
+
 ## Results so far
 
 | Model | Solved | Hidden tests passed | Notes |

@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from agenteval.agents import task_payload
 from agenteval.providers import SYSTEM_PROMPT, build_user_prompt
 from agenteval.sandbox import run_tests
 from agenteval.tasks import load_tasks
@@ -33,6 +34,7 @@ def main(out: str) -> None:
             "editable": t.editable, "user_prompt": build_user_prompt(t),
             "src": read_dir(t.path / "src"), "tests": read_dir(t.path / "tests"),
             "reference": t.reference_files(), "test_count": ref.total,
+            "agent_payload": task_payload(t),
         })
     Path(out).write_text(json.dumps({"system_prompt": SYSTEM_PROMPT, "tasks": tasks}))
     print(f"wrote {len(tasks)} tasks to {out}")
